@@ -8,3 +8,5 @@
 6. At the end of a session that produced results or fixes, run the installed kb-wiki skill (kb-wiki or kb-wiki-shell) in `update` mode.
 7. No secrets, passwords or tokens in any page. No account-specific paths: use `$USER`, `$HOME`, `$PROJECT`, `$SCRATCH`.
 8. Style: objective, short sentences, numbers with units, dates YYYY-MM-DD.
+9. Sub-wikis: `INDEX.md` lists each one as `wikis/<name>/INDEX.md`. Read a sub-wiki index only when the task matches its theme. The main `rules/` apply in a sub-wiki unless its own `rules/` say otherwise.
+10. One writer per folder: write pages only in the wiki this session works in (`KB_ROOT`; the main wiki by default). Content for another wiki: one new file `inbox/<YYYY-MM-DD>-<theme>-<topic>.md` with frontmatter `target`, `source`, `date`, `status`.

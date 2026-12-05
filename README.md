@@ -7,7 +7,7 @@ Claude Code skills that build and maintain a markdown knowledge wiki: inventory 
 | `kb-wiki/` | `/kb-wiki:kb-wiki` | Python 3.8+ (standard library) | Nibi |
 | `kb-wiki-shell/` | `/kb-wiki-shell:kb-wiki-shell` | bash, standard Unix tools, `jq`; `pdftotext` optional | Linux, macOS, WSL, Git Bash |
 
-Both produce the same wiki layout and use the same page template. Inventories and indexes are `.csv` (Python) or `.tsv` (shell).
+Both produce the same wiki layout, use the same templates and report the same lint results. Inventories and indexes are `.csv` (Python) or `.tsv` (shell). A wiki repository can hold a main wiki and theme sub-wikis (`wikis/<name>/`); see [Sub-wikis and inbox](#sub-wikis-and-inbox).
 
 ## Install
 
@@ -32,7 +32,7 @@ export KB_ROOT=$HOME/kb
 export SKILL_DIR="$(ls -td ~/.claude/plugins/cache/kb-wiki-skills/kb-wiki/*/kb-wiki | head -n 1)"   # Nibi; for the shell version: kb-wiki-shell/*/kb-wiki-shell
 ```
 
-`SKILL_DIR` is computed at each login because the plugin folder name changes with each version. In Claude Code, the skill is `/kb-wiki:kb-wiki` or `/kb-wiki-shell:kb-wiki-shell`. Each `SKILL.md` describes the modes: `init`, `ingest`, `update`, `search`, `clean`, `lint`.
+`SKILL_DIR` is computed at each login because the plugin folder name changes with each version. In Claude Code, the skill is `/kb-wiki:kb-wiki` or `/kb-wiki-shell:kb-wiki-shell`. Each `SKILL.md` describes the modes: `init`, `ingest`, `update`, `search`, `note`, `curate`, `clean`, `lint`.
 
 **Without the installer** (two commands, then enable auto-update in `/plugin` > Marketplaces > kb-wiki-skills):
 
@@ -61,10 +61,21 @@ and register it under `hooks.SessionStart` in `.claude/settings.json` with the c
 ## Layout of a wiki
 
 ```
-kb/  CLAUDE.md  INDEX.md  README.md  log.md
+kb/  CLAUDE.md  INDEX.md  README.md  log.md          main wiki: broadly applicable knowledge
      rules/ workflows/ projects/ knowledge/ reference/ archive/
      raw/   (originals and converted files; not committed, not loaded)
+     wikis/<name>/   optional theme sub-wiki, same layout: CLAUDE.md INDEX.md README.md log.md rules/ ... raw/
+     inbox/          optional notes waiting for curation: <YYYY-MM-DD>-<theme>-<topic>.md
 ```
+
+## Sub-wikis and inbox
+
+- Create a sub-wiki inside an existing wiki: `bash $SKILL_DIR/scripts/init_kb.sh --sub <name> --summary "<theme>" $KB_ROOT`. It creates `wikis/<name>/` (layout, templates, a `CLAUDE.md` stating that the main `rules/` apply unless the sub-wiki's `rules/` say otherwise), `inbox/`, and one line `wikis/<name>/INDEX.md | ...` under `## Sub-wikis` in the main `INDEX.md`. Nothing is committed by the script.
+- `KB_ROOT` may be the main wiki or a sub-wiki (`export KB_ROOT=<repo>/wikis/<name>`). `search` reads the main `INDEX.md`, then the `INDEX.md` of the relevant sub-wiki. `update` writes only inside `KB_ROOT`.
+- One writer per folder. A session that does not write a wiki adds one new file `inbox/<YYYY-MM-DD>-<theme>-<topic>.md` at the repository root (mode `note`), with frontmatter `target` (`main` or a sub-wiki name), `source`, `date`, `status` (`tested` or `untested`). Mode `curate` moves each note into its wiki, updates that wiki's `INDEX.md` and `log.md`, and deletes the note.
+- Lint checks one wiki per run. It skips nested wikis (`wikis/`, any subfolder with its own `INDEX.md`) and lists them on an `INFO` line; run it again on each `wikis/<name>`. The run on the main wiki also checks the frontmatter of `inbox/` notes. A sub-wiki page may link to a main page (`../../rules/x.md`); a link leaving the repository is an error.
+- Git: the skills run `git pull --rebase --autostash` before each commit and push only when the prompt asks for it.
+- An existing wiki keeps its `CLAUDE.md` and `README.md` (init does not overwrite files). To get the sub-wiki and inbox rules, copy rules 9 and 10 from `templates/CLAUDE.md` and the section "Sub-wikis and inbox" from `templates/README.md`.
 
 ## Documentation
 
@@ -84,6 +95,6 @@ unset GHT
 
 ## Notes
 
-- Scripts were tested on sample data only (Linux). macOS and bash 3.2 are untested for the shell version.
+- Scripts were tested on sample data only (Linux, bash 5.2, mawk, Python 3.13). macOS (BSD tools) and bash 3.2 are untested for the shell version.
 - The wiki content belongs in a separate private repository; this repository holds only the skills.
 - This repository is public so that plugin installs and auto-updates need no GitHub credential.

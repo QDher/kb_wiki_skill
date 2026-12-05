@@ -22,7 +22,7 @@ This file covers the `kb-wiki-shell` skill (bash, standard Unix tools, `jq`). It
 | PDFs without a converter | Listed in `failed.txt` | Listed in `pdf_todo.txt` |
 | Slurm job | Included | Not included |
 
-The wiki is shared through git. `raw/` is not committed, so each machine keeps its own inventory and triage; only the pages are shared.
+The wiki is shared through git. `raw/` is not committed, so each machine keeps its own inventory and triage; only the pages are shared. Sub-wikis and the inbox work the same way in both versions (see [Sub-wikis and the inbox](#sub-wikis-and-the-inbox-optional)).
 
 ## Step 1 — Install the skill
 
@@ -71,7 +71,7 @@ Make Claude Code load the wiki rules in every session:
 echo "@$HOME/kb/CLAUDE.md" >> ~/.claude/CLAUDE.md
 ```
 
-Only the 8-line rules file is loaded. Claude opens `INDEX.md` and individual pages on demand.
+Only the short rules file is loaded. Claude opens `INDEX.md` and individual pages on demand.
 
 ## Step 3 — Inventory the sources
 
@@ -217,6 +217,7 @@ Exit code 1 means at least one error. Fix errors before committing; warnings are
 | `missing frontmatter` / `missing '<key>'` | Required field absent | Add it from `templates/page.md` |
 | `type='x' not allowed` | Invalid value | Use `rule`, `workflow`, `project`, `knowledge`, or `reference` |
 | `broken link` | Target file missing | Fix the path or remove the link |
+| `link outside repository` | Relative link to a file outside the repository | Link to a page inside the repository |
 | `duplicate title` | Two pages with one title | Merge the pages or rename |
 | `possible secret` | Pattern matching a key or password | Remove it and rotate the credential |
 | `CLAUDE.md` or `INDEX.md` over limit | More than 60 or 150 lines | Shorten; move detail into pages |
@@ -239,12 +240,12 @@ grep -ril "sbatch" $KB_ROOT --include=*.md --exclude-dir=raw --exclude-dir=archi
 
 > Use the kb-wiki-shell skill, update mode. Record what we did and any command that failed and its fix.
 
-Claude then edits only the affected pages, sets `last_verified` for tested content, adds failed attempts as one "Known pitfalls" line, updates `INDEX.md` and `log.md`, and commits locally. It does not push unless asked.
+Claude then edits only the affected pages, sets `last_verified` for tested content, adds failed attempts as one "Known pitfalls" line, updates `INDEX.md` and `log.md`, runs `git pull --rebase --autostash` and commits. It pushes only when the prompt asks for it.
 
 **Sync between machines:**
 
 ```bash
-git -C $KB_ROOT pull      # before work
+git -C $KB_ROOT pull --rebase      # before work
 git -C $KB_ROOT push      # after the session
 ```
 
@@ -259,6 +260,78 @@ The web app cannot reach your computer and has no `git`, so ingest and update ar
 3. Upload to Project knowledge: `INDEX.md` plus the pages needed for that Project. Upload converted `.md` files only, not PDFs or images.
 4. After each wiki update, re-upload the changed files. There is no automatic sync.
 
+## Sub-wikis and the inbox (optional)
+
+A wiki repository can hold one main wiki (repository root, broadly applicable knowledge) and theme sub-wikis in `wikis/<name>/`. Each sub-wiki has the full layout and its own `CLAUDE.md`, `INDEX.md`, `README.md` and `log.md`.
+
+**Create a sub-wiki** in an existing wiki (`$KB_ROOT` = main wiki):
+
+```bash
+bash $SKILL_DIR/scripts/init_kb.sh --sub dft --summary "DFT methods and ORCA workflows" $KB_ROOT
+```
+
+Result:
+
+```
+$KB_ROOT/
+  INDEX.md                 new line under "## Sub-wikis": - wikis/dft/INDEX.md | sub-wiki: DFT methods ... | dft | <date>
+  inbox/
+  wikis/dft/
+    CLAUDE.md  INDEX.md  README.md  log.md
+    rules/ workflows/ projects/ knowledge/ reference/ archive/
+    raw/                   not committed
+```
+
+Existing files are kept. Empty folders get a `.gitkeep` file so that git stores the layout. The script does not commit: add one line to the main `log.md`, then commit. The sub-wiki `CLAUDE.md` states that the main `rules/` apply unless the sub-wiki's `rules/` say otherwise. An existing main `CLAUDE.md` is not changed: copy rules 9 and 10 from `$SKILL_DIR/templates/CLAUDE.md` into it.
+
+**Work in a sub-wiki.** Set `KB_ROOT` to the sub-wiki for that session, then use the modes as usual:
+
+```bash
+export KB_ROOT=$HOME/kb/wikis/dft
+```
+
+- `search` reads the main `INDEX.md`, then the `INDEX.md` of the relevant sub-wiki.
+- `update` writes only inside `KB_ROOT`. Paths in a sub-wiki `INDEX.md` are relative to the sub-wiki.
+- A sub-wiki page links to a main page with a relative path, for example `[style](../../rules/style.md)` from the sub-wiki root.
+
+**One writer per folder.** A session writes pages only in its own wiki. For any other wiki it adds one new file in `inbox/` at the repository root:
+
+> Use the kb-wiki-shell skill, note mode: record for the main wiki that <fact or fix>.
+
+```
+inbox/2026-12-05-dft-orca-memory.md
+---
+target: dft               # main | <sub-wiki name>
+source: session 2026-12-05, ORCA tests
+date: 2026-12-05
+status: tested            # tested | untested
+---
+```
+
+New files with different names do not conflict in git, so several sessions can add notes at the same time.
+
+**Curate the inbox.** In a session that works on the main wiki:
+
+> Use the kb-wiki-shell skill, curate mode.
+
+Claude moves each note into a page of its target wiki (merge or new page), updates that wiki's `INDEX.md` and `log.md`, deletes the note, runs lint, and commits. Notes with errors stay in `inbox/` and are reported.
+
+**Lint** checks one wiki per run. Run it on the main wiki (this run also checks `inbox/`), then on each sub-wiki:
+
+```bash
+bash $SKILL_DIR/scripts/lint_kb.sh $KB_ROOT
+for w in $KB_ROOT/wikis/*/; do bash $SKILL_DIR/scripts/lint_kb.sh "$w"; done
+```
+
+| Message | Cause | Fix |
+| --- | --- | --- |
+| `INFO sub-wikis, not checked in this run: ...` | Nested wikis are skipped | Run lint on each listed folder |
+| `sub-wiki not in INDEX.md` (warning) | Sub-wiki without a line in the main index | Add `- wikis/<name>/INDEX.md \| ... ` to the main `INDEX.md` |
+| `link outside repository` | Relative link to a file outside the repository | Link to a page inside the repository, or remove the link |
+| `inbox/...: missing frontmatter` / `missing '<key>'` | Note without `target`, `source`, `date` or `status` | Add the frontmatter from `templates/inbox-note.md` |
+| `inbox/...: target='x' not allowed` | Target is not `main` or an existing `wikis/<name>` | Correct the target or create the sub-wiki |
+| `inbox/...: name is not <YYYY-MM-DD>-<theme>-<topic>.md` (warning) | File name pattern | Rename the note |
+
 ## Troubleshooting
 
 | Symptom | Cause | Fix |
@@ -272,4 +345,4 @@ The web app cannot reach your computer and has no `git`, so ingest and update ar
 | PDFs listed in `pdf_todo.txt` | `pdftotext` not installed | Install poppler, or use the Claude Code step in Step 5 |
 | Claude reads too many pages | Index lines too vague | Make each `INDEX.md` summary specific; add tags |
 
-Tested on Linux with sample data only. macOS (BSD tools) and bash 3.2 are not tested; the scripts include fallbacks for known differences.
+Tested on Linux with sample data only (bash 5.2, mawk). macOS (BSD tools) and bash 3.2 are not tested; the scripts include fallbacks for known differences.
