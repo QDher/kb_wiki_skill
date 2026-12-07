@@ -55,7 +55,7 @@ while IFS= read -r rel; do
   if [ "$rel" = CLAUDE.md ] && grep -Eq '^[[:space:]]*```' "$rel"; then
     w "CLAUDE.md: code block; move procedures to workflows/ or a skill"
   fi
-  case "$rel" in CLAUDE.md|INDEX.md|README.md|log.md) continue ;; esac
+  case "$rel" in CLAUDE.md|AGENTS.md|INDEX.md|README.md|log.md) continue ;; esac
   awk -v f="$rel" '/^[[:space:]]*```/ { c = !c; next }
     c { l = $0; gsub(/^[[:space:]]+/, "", l); gsub(/[[:space:]]+$/, "", l); gsub(/[[:space:]]+/, " ", l)
         if (length(l) >= 40) print l "\t" f }' "$rel" >> "$CODE"
