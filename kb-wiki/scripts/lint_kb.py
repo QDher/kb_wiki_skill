@@ -8,7 +8,7 @@ Exit code 1 if errors. Usage: lint_kb.py KB_ROOT [--stale-days 180]
 import argparse, datetime as dt, os, re, subprocess, sys
 
 SKIP = {"raw", "archive", ".git", ".claude"}
-TOP = {"CLAUDE.md", "INDEX.md", "README.md", "log.md"}
+TOP = {"CLAUDE.md", "AGENTS.md", "INDEX.md", "README.md", "log.md"}
 REQUIRED = ["title", "type", "status", "scope", "tags", "sources", "last_verified"]
 ENUMS = {"type": {"rule", "workflow", "project", "knowledge", "reference"},
          "status": {"active", "deprecated"}, "scope": {"portable", "account-specific"}}
