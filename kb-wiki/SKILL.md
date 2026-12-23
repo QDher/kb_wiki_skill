@@ -1,6 +1,6 @@
 ---
 name: kb-wiki
-description: Build and maintain the markdown knowledge wiki (kb/) - inventory sources, convert PDFs, images and chat transcripts to markdown, triage duplicate, outdated or failed material, distill pages, update INDEX.md, lint, audit and de-duplicate existing pages (clean), theme sub-wikis (wikis/<name>/) and inbox notes (note, curate). Use when asked to create, ingest into, update, search, check or clean up the wiki or a sub-wiki, to write or curate inbox notes, or at the end of a working session to record results.
+description: Build and maintain the markdown knowledge wiki (kb/) - inventory sources, convert PDFs, images and chat transcripts to markdown, triage duplicate, outdated or failed material, distill pages, update INDEX.md, lint, audit and de-duplicate existing pages (clean), theme sub-wikis (wikis/NAME/) and inbox notes (note, curate). Use when asked to create, ingest into, update, search, check or clean up the wiki or a sub-wiki, to write or curate inbox notes, or at the end of a working session to record results.
 ---
 
 # kb-wiki
