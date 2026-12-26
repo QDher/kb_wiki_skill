@@ -28,8 +28,9 @@ trap 'rm -f "$ERR" "$WARN" "$TITLES" "$CODE" "$SIZES"' EXIT
 e() { echo "ERROR $*" >> "$ERR"; }
 w() { echo "WARN  $*" >> "$WARN"; }
 SECRET='AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY-----|ghp_[A-Za-z0-9]{36}|sk-[A-Za-z0-9_-]{20,}|xox[bap]-[A-Za-z0-9-]{10,}|([Pp]assword|[Pp]asswd|[Aa][Pp][Ii][_-]?[Kk]ey|[Tt]oken)[[:space:]]*[:=][[:space:]]*[^[:space:]]{6,}'
-# Literal user paths, cluster allocations, Slurm account/partition values (variables and <placeholders> are allowed)
-ACCT='(^|[^$A-Za-z0-9_{}])/(home|Users|scratch|project|projects|nearline)/[A-Za-z][A-Za-z0-9._-]*|(^|[^A-Za-z0-9_-])(def|rrg|rpp|ctb)-[a-z][a-z0-9_]*|--(account|partition)[= ][^$<[:space:]]'
+# Literal user paths, cluster allocations, Slurm account/partition values (variables and <placeholders> are allowed).
+# A path after '.' or '~' is relative (../projects/x.md, ~/projects) and is not flagged.
+ACCT='(^|[^$A-Za-z0-9_{}.~])/(home|Users|scratch|project|projects|nearline)/[A-Za-z][A-Za-z0-9._-]*|(^|[^A-Za-z0-9_-])(def|rrg|rpp|ctb)-[a-z][a-z0-9_]*|--(account|partition)[= ][^$<[:space:]]'
 val() { printf '%s\n' "$fm" | awk -v k="$1" -F':' '$1 == k { sub(/^[^:]*:[[:space:]]*/, ""); sub(/[[:space:]]*#.*$/, ""); print; exit }'; }
 
 # Nested wikis: outermost subfolders with their own INDEX.md. Their pages, wikis/ and inbox/ are not pages of this wiki.

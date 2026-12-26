@@ -21,8 +21,9 @@ SECRETS = [re.compile(p) for p in (
     r"AKIA[0-9A-Z]{16}", r"-----BEGIN [A-Z ]*PRIVATE KEY-----", r"ghp_[A-Za-z0-9]{36}",
     r"sk-[A-Za-z0-9_-]{20,}", r"xox[bap]-[A-Za-z0-9-]{10,}", r"(?i)(password|passwd|api[_-]?key|token)\s*[:=]\s*\S{6,}")]
 LINK = re.compile(r"\[[^\]]*\]\(([^)#\s]+)")
-# Literal user paths, cluster allocations, Slurm account/partition values (variables and <placeholders> are allowed)
-ACCT = re.compile(r"(^|[^$A-Za-z0-9_{}])/(home|Users|scratch|project|projects|nearline)/[A-Za-z][A-Za-z0-9._-]*"
+# Literal user paths, cluster allocations, Slurm account/partition values (variables and <placeholders> are allowed).
+# A path after '.' or '~' is relative (../projects/x.md, ~/projects) and is not flagged.
+ACCT = re.compile(r"(^|[^$A-Za-z0-9_{}.~])/(home|Users|scratch|project|projects|nearline)/[A-Za-z][A-Za-z0-9._-]*"
                   r"|(^|[^A-Za-z0-9_-])(def|rrg|rpp|ctb)-[a-z][a-z0-9_]*"
                   r"|--(account|partition)[= ][^$<\s]")
 FENCE = re.compile(r"^\s*```")
